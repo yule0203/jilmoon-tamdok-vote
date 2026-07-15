@@ -107,12 +107,43 @@ io.on('connection', (socket) => {
     }
   })
 
+  socket.on('admin-delete-group', (groupName) => {
+    if (groups[groupName]) {
+      const group = groups[groupName]
+      if (group.leader) {
+        io.to(group.leader.socketId).emit('kicked')
+        delete users[group.leader.socketId]
+      }
+      if (group.members) {
+        group.members.forEach(m => {
+          io.to(m.socketId).emit('kicked')
+          delete users[m.socketId]
+        })
+      }
+      delete groups[groupName]
+      broadcastState()
+    }
+  })
+
   socket.on('admin-reset-session', () => {
     Object.keys(groups).forEach(g => {
       groups[g].question = ''
       groups[g].isSubmitted = false
       groups[g].members = []
     })
+    broadcastState()
+  })
+
+  socket.on('admin-reset-all', () => {
+    groups = {}
+    socket.broadcast.emit('kicked')
+    
+    const newUsers = {}
+    if (users[socket.id]) {
+      newUsers[socket.id] = users[socket.id]
+    }
+    users = newUsers
+    
     broadcastState()
   })
 
