@@ -122,7 +122,7 @@ function Registration({ onRegister }) {
             <input placeholder="학년" value={grade} onChange={e => setGrade(e.target.value)} />
             <input placeholder="번호" value={number} onChange={e => setNumber(e.target.value)} />
             <input placeholder="이름" value={name} onChange={e => setName(e.target.value)} />
-            {role === 'leader' && <input placeholder="배정된 모둠 (숫자/이름)" value={group} onChange={e => setGroup(e.target.value)} />}
+            {role === 'leader' && <input placeholder="배정된 모둠 (번호)" value={group} onChange={e => setGroup(e.target.value)} />}
           </>
         )}
         <button type="submit">입장하기</button>
@@ -157,6 +157,11 @@ function AdminDashboard({ serverState, socket }) {
            if (maxM) socket.emit('admin-update-settings', { maxMembersPerGroup: parseInt(maxM) })
         }}>정원 변경</button>
         
+        <button style={{ marginLeft: '10px', background: '#d32f2f' }} onClick={() => {
+           if (confirm('모든 정보(사용자, 모둠 등)를 완전히 초기화하시겠습니까? (복구 불가)')) {
+             socket.emit('admin-reset-all')
+           }
+        }}>전체 초기화</button>
         <button style={{ marginLeft: '10px', background: '#f44336' }} onClick={() => {
            if (confirm('모든 투표와 질문 상태를 초기화하시겠습니까? (모둠지기는 유지됨)')) {
              socket.emit('admin-reset-session')
@@ -170,8 +175,15 @@ function AdminDashboard({ serverState, socket }) {
           const members = group.members || []
           return (
             <div key={g} className="group-result" style={{ background: 'rgba(0,0,0,0.3)', padding: '1rem', marginBottom: '1rem' }}>
-              <h3>{g}모둠 (질문: {group.isSubmitted ? '완료' : '대기중'})</h3>
-              <p>{group.question || '(질문 없음)'}</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0 }}>{g}모둠 (질문: {group.isSubmitted ? '완료' : '대기중'})</h3>
+                <button onClick={() => {
+                  if (confirm(`${g}모둠을 정말 삭제하시겠습니까? (모둠지기와 참여자는 모두 강퇴됩니다)`)) {
+                    socket.emit('admin-delete-group', g)
+                  }
+                }} style={{ background: '#d32f2f', padding: '5px 10px', margin: 0, fontSize: '0.9rem' }}>모둠 삭제</button>
+              </div>
+              <p style={{ marginTop: '10px' }}>{group.question || '(질문 없음)'}</p>
               <ul style={{ listStyle: 'none', padding: 0, marginTop: '10px' }}>
                 {group.leader && <li style={{ margin: '5px 0', padding: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>👑 [모둠지기] {group.leader.grade}-{group.leader.number} {group.leader.name}</span>
